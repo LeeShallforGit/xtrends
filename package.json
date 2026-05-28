@@ -1,0 +1,27 @@
+{
+  "name": "x-newword-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "tsx src/app.ts",
+    "monitor": "tsx src/main.ts",
+    "monitor:live": "tsx src/liveMonitor.ts",
+    "dashboard": "tsx src/dashboard.ts",
+    "analyze": "tsx src/analyze.ts",
+    "analyze:ai": "tsx src/analyzeAi.ts",
+    "clean:tweets": "tsx src/cleanTweets.ts",
+    "login": "tsx src/login.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "playwright": "^1.49.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

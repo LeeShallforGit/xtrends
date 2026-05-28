@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>X 新词监控 Dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --line: #d9dee7;
+        --text: #151922;
+        --muted: #657083;
+        --accent: #166534;
+        --accent-soft: #e8f5ed;
+        --warn: #9a3412;
+        --warn-soft: #fff3e8;
+        --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        border-bottom: 1px solid var(--line);
+        background: rgba(246, 247, 249, 0.96);
+        backdrop-filter: blur(10px);
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 14px 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 750;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      select,
+      button,
+      input {
+        height: 34px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--text);
+        border-radius: 6px;
+        padding: 0 10px;
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 650;
+      }
+
+      main {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 18px 20px 40px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .stat {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 8px;
+        padding: 12px;
+        box-shadow: var(--shadow);
+      }
+
+      .stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 22px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        position: sticky;
+        top: 63px;
+        z-index: 2;
+        background: #f9fafb;
+        color: #334155;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      td {
+        line-height: 1.45;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .rank {
+        width: 54px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .score {
+        color: var(--accent);
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0 8px;
+        background: #fff;
+        color: #334155;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .pill.search {
+        border-color: #a7d7b8;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .pill.warn {
+        border-color: #fed7aa;
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      .text {
+        max-width: 620px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      a {
+        color: #155e75;
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .empty {
+        padding: 28px;
+        color: var(--muted);
+      }
+
+      .term-title {
+        font-weight: 750;
+        font-size: 15px;
+      }
+
+      .evidence {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-left: 3px solid var(--line);
+        background: #f8fafc;
+      }
+
+      .log-list {
+        max-height: 68vh;
+        overflow: auto;
+        background: #0f172a;
+        color: #e5e7eb;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .log-line {
+        display: grid;
+        grid-template-columns: 170px 58px minmax(0, 1fr);
+        gap: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 8px 10px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .log-line.error {
+        color: #fecaca;
+      }
+
+      .log-level {
+        color: #93c5fd;
+        text-transform: uppercase;
+      }
+
+      @media (max-width: 860px) {
+        .bar,
+        .toolbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .stats {
+          grid-template-columns: 1fr;
+        }
+
+        .panel {
+          overflow-x: auto;
+        }
+
+        th {
+          top: 123px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>X 新词监控 Dashboard</h1>
+        <div class="controls">
+          <select id="range">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="3days">近三天</option>
+            <option value="week">本周</option>
+            <option value="all">全部</option>
+          </select>
+          <button id="refresh">刷新</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="stats">
+        <div class="stat"><span>推文</span><strong id="tweetCount">-</strong></div>
+        <div class="stat"><span>候选词</span><strong id="termCount">-</strong></div>
+        <div class="stat"><span>有 Search 回查的词</span><strong id="backfillCount">-</strong></div>
+      </section>
+
+      <nav class="tabs">
+        <button class="active" data-tab="tweets">全部内容</button>
+        <button data-tab="terms">提取词排名</button>
+        <button data-tab="backfill">回查数据</button>
+        <button data-tab="logs">运行日志</button>
+      </nav>
+
+      <div class="toolbar">
+        <div class="muted" id="caption">-</div>
+        <input id="search" placeholder="搜索词、账号或正文" />
+      </div>
+
+      <section class="panel" id="content"></section>
+    </main>
+
+    <script>
+      const state = {
+        tab: "tweets",
+        range: "today",
+        rows: [],
+        query: "",
+        logs: [],
+        lastLogId: 0,
+        logTimer: null
+      };
+
+      const content = document.querySelector("#content");
+      const caption = document.querySelector("#caption");
+      const range = document.querySelector("#range");
+      const search = document.querySelector("#search");
+
+      document.querySelectorAll("[data-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-tab]").forEach((item) => item.classList.remove("active"));
+          button.classList.add("active");
+          state.tab = button.dataset.tab;
+          if (state.tab === "logs") {
+            startLogPolling();
+            renderLogs();
+          } else {
+            stopLogPolling();
+            load();
+          }
+        });
+      });
+
+      range.addEventListener("change", () => {
+        state.range = range.value;
+        load();
+      });
+
+      search.addEventListener("input", () => {
+        state.query = search.value.trim().toLowerCase();
+        render();
+      });
+
+      document.querySelector("#refresh").addEventListener("click", load);
+
+      async function load() {
+        if (state.tab === "logs") {
+          startLogPolling();
+          return;
+        }
+
+        const [summary, payload] = await Promise.all([
+          fetchJson(`/api/summary?range=${state.range}`),
+          fetchJson(`/api/${state.tab}?range=${state.range}`)
+        ]);
+
+        document.querySelector("#tweetCount").textContent = summary.tweets.toLocaleString();
+        document.querySelector("#termCount").textContent = summary.terms.toLocaleString();
+        document.querySelector("#backfillCount").textContent = summary.backfilledTerms.toLocaleString();
+
+        state.rows = payload.rows || [];
+        caption.textContent = `${payload.range.label} · ${state.rows.length.toLocaleString()} 条`;
+        render();
+      }
+
+      async function fetchJson(url) {
+        const response = await fetch(url);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Request failed");
+        return data;
+      }
+
+      function render() {
+        if (state.tab === "logs") {
+          renderLogs();
+          return;
+        }
+
+        const rows = filterRows(state.rows);
+        if (rows.length === 0) {
+          content.innerHTML = '<div class="empty">没有匹配数据。</div>';
+          return;
+        }
+
+        if (state.tab === "tweets") renderTweets(rows);
+        if (state.tab === "terms") renderTerms(rows);
+        if (state.tab === "backfill") renderBackfill(rows);
+      }
+
+      function startLogPolling() {
+        caption.textContent = "运行日志 · 自动刷新";
+        if (!state.logTimer) {
+          state.logTimer = setInterval(loadLogs, 1500);
+        }
+        loadLogs();
+      }
+
+      function stopLogPolling() {
+        if (state.logTimer) {
+          clearInterval(state.logTimer);
+          state.logTimer = null;
+        }
+      }
+
+      async function loadLogs() {
+        const payload = await fetchJson(`/api/logs?after=${state.lastLogId}`);
+        if (payload.rows && payload.rows.length) {
+          state.logs.push(...payload.rows);
+          state.lastLogId = payload.rows[payload.rows.length - 1].id;
+          if (state.logs.length > 1000) state.logs.splice(0, state.logs.length - 1000);
+          renderLogs();
+        } else if (state.tab === "logs" && state.logs.length === 0) {
+          renderLogs();
+        }
+      }
+
+      function renderLogs() {
+        const rows = filterRows(state.logs);
+        if (rows.length === 0) {
+          content.innerHTML = '<div class="empty">暂无运行日志。启动 npm run app 后日志会显示在这里。</div>';
+          return;
+        }
+
+        content.innerHTML = `
+          <div class="log-list">
+            ${rows.map(logRow).join("")}
+          </div>
+        `;
+        const logList = content.querySelector(".log-list");
+        if (logList) logList.scrollTop = logList.scrollHeight;
+      }
+
+      function logRow(row) {
+        return `
+          <div class="log-line ${row.level === "error" ? "error" : ""}">
+            <span>${time(row.created_at)}</span>
+            <span class="log-level">${escapeHtml(row.level || "info")}</span>
+            <span>${escapeHtml(row.message || "")}</span>
+          </div>
+        `;
+      }
+
+      function filterRows(rows) {
+        if (!state.query) return rows;
+        return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(state.query));
+      }
+
+      function renderTweets(rows) {
+        content.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>来源</th>
+                <th>账号</th>
+                <th>正文</th>
+                <th>互动</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(tweetRow).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function tweetRow(row) {
+        return `
+          <tr>
+            <td>${time(row.posted_at)}</td>
+            <td>${pill(row.source_name || row.source, row.source === "search" ? "search" : "")}</td>
+            <td><a href="https://x.com/${escapeHtml(row.author_handle || "")}" target="_blank">@${escapeHtml(row.author_handle || "unknown")}</a></td>
+            <td class="text">${escapeHtml(row.text || "")}<br><a href="${escapeAttr(row.tweet_url || "#")}" target="_blank">打开推文</a></td>
+            <td>${metrics(row)}</td>
+          </tr>
+        `;
+      }
+
+      function renderTerms(rows) {
+        content.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th class="rank">排名</th>
+                <th>词</th>
+                <th>分数</th>
+                <th>提及</th>
+                <th>Search</th>
+                <th>最高赞证据</th>
+                <th>判断</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(termRow).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function termRow(row, index) {
+        return `
+          <tr>
+            <td class="rank">${index + 1}</td>
+            <td>
+              <div class="term-title">${escapeHtml(row.canonical_term || "")}</div>
+              <div>${pill(row.category || "unknown")} ${pill(`品牌 ${row.brand_risk || "-"}`, row.brand_risk === "high" ? "warn" : "")} ${pill(`Root ${row.root_potential || "-"}`)}</div>
+            </td>
+            <td class="score">${num(row.score, 1)}</td>
+            <td>${num(row.unique_author_count)} 人<br>${num(row.mention_count)} 次<br>${num(row.total_likes)} 赞</td>
+            <td>${num(row.search_post_count)} posts<br>${num(row.search_unique_author_count)} 账号</td>
+            <td class="text">${topEvidence(row)}</td>
+            <td class="text">${escapeHtml(row.reason || "")}</td>
+          </tr>
+        `;
+      }
+
+      function topEvidence(row) {
+        if (!row.top_tweet_url) return "-";
+        const text = row.top_evidence_text ? `<div>${escapeHtml(row.top_evidence_text)}</div>` : "";
+        return `
+          <div>${num(row.top_evidence_likes)} 赞</div>
+          ${text}
+          <a href="${escapeAttr(row.top_tweet_url)}" target="_blank">打开最高赞推文</a>
+        `;
+      }
+
+      function renderBackfill(rows) {
+        content.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th class="rank">排名</th>
+                <th>词</th>
+                <th>Search 回查</th>
+                <th>证据</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(backfillRow).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function backfillRow(row, index) {
+        const evidence = (row.mentions || [])
+          .map(
+            (item) => `
+              <div class="evidence">
+                <strong>@${escapeHtml(item.author_handle || "unknown")}</strong>
+                <span class="muted">${time(item.posted_at)} · ${num(item.likes)} 赞 · ${escapeHtml(item.source_name || item.source || "")}</span>
+                <div class="text">${escapeHtml(item.evidence_text || "")}</div>
+                <a href="${escapeAttr(item.tweet_url || "#")}" target="_blank">打开推文</a>
+              </div>
+            `
+          )
+          .join("");
+
+        return `
+          <tr>
+            <td class="rank">${index + 1}</td>
+            <td>
+              <div class="term-title">${escapeHtml(row.canonical_term || "")}</div>
+              <div class="score">${num(row.score, 1)}</div>
+            </td>
+            <td>${pill(`${num(row.search_post_count)} posts`, "search")}<br>${num(row.search_unique_author_count)} 个独立账号</td>
+            <td>${evidence}</td>
+          </tr>
+        `;
+      }
+
+      function pill(text, cls = "") {
+        return `<span class="pill ${cls}">${escapeHtml(String(text ?? ""))}</span>`;
+      }
+
+      function metrics(row) {
+        return `${num(row.likes)} 赞<br>${num(row.reposts)} 转<br>${num(row.views)} 看`;
+      }
+
+      function time(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return escapeHtml(value);
+        return date.toLocaleString("zh-CN", { hour12: false });
+      }
+
+      function num(value, digits = 0) {
+        const n = Number(value || 0);
+        return n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function escapeAttr(value) {
+        return escapeHtml(value);
+      }
+
+      load().catch((error) => {
+        content.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+      });
+    </script>
+  </body>
+</html>

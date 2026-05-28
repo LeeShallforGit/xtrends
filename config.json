@@ -1,0 +1,20 @@
+{
+  "hoursBack": 24,
+  "targetTweetCount": 1200,
+  "targetTweetCountPerList": 1200,
+  "maxScrollsPerList": 150,
+  "maxScrollsPerSearch": 25,
+  "maxSearchCandidates": 30,
+  "scrollDelayMs": 3000,
+  "browserProfilePath": "./chrome-profile",
+  "browserExecutablePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "headless": false,
+  "timezone": "Asia/Shanghai",
+  "enableSearchBackfill": false,
+  "maxEvidencePerTerm": 5,
+  "minCandidateMentions": 2,
+  "reportLanguage": "zh",
+  "aiBatchSize": 35,
+  "aiMaxTweets": 1200,
+  "aiMinConfidence": 0.55
+}
